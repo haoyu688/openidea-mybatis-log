@@ -1,10 +1,63 @@
 id = "jiusi.mybatis-log"
 name = "MyBatis Log"
-version = "0.2.1"
-description = "把 MyBatis / MyBatis-Plus / Hibernate 日志里的 Preparing / Parameters 还原成可直接执行的 SQL：批量还原、类型化参数回填、SQL 语法高亮、参数对照表、耗时与影响行数、按类型筛选、静态风险提示、一键复制和历史记录。只读当前编辑器文本，全部在本机计算；不联网、不执行程序、不修改项目文件。欢迎一起参与开发，Java 技术交流 Q 群：700072697。"
-authors = ["九思"]
+version = "0.4.0"
+description = """MyBatis / MyBatis-Plus / Hibernate 打出来的那两行 Preparing / Parameters，要拼成能跑的 SQL，以前得一行行挑占位符、对着类型加引号。这里选中就能还原，批量也行。
+
+【还原】
+· 批量一次还原多条语句，`?` 按参数类型自动回填（字符串加引号、日期加引号、数字原样、null 按设置写法）
+· 参数个数不符、SQL 被日志截断时直接提示哪一条有问题，不给你一段看不出毛病的错 SQL
+· 还原结果附耗时与影响行数
+
+【控制台】
+· Run / Debug 里按 SQL 语法着色，关键字、字符串参数分色，异常行与「无 WHERE 的修改语句」加粗
+· 那条 `Preparing:` 直接可点，点一下就把 SQL 还原进面板并弹出来——省掉选中 → 切面板 → 粘贴三步
+· 只下发正则与颜色，不读取控制台文本
+
+【检查与留存】
+· 参数对照表：每个 `?` 对应的值、类型、在 SQL 里的位置
+· 静态风险提示：无 WHERE 的 UPDATE / DELETE、全表操作之类
+· 按类型筛选、一键复制、最近 10 次还原历史；状态栏显示最近一次的条数
+
+只读当前编辑器文本与你在控制台点的那一行，全部本机计算：不联网、不执行程序、不修改项目文件。
+
+👇 技术交流 Q 群 👉 700072697 👈
+
+English — Turning the Preparing / Parameters pair from MyBatis, MyBatis-Plus or Hibernate into runnable SQL used to mean picking placeholders one by one and adding quotes by type. Here you select the log and get the statement; batch works too.
+
+[Restore]
+· Restore many statements at once; `?` is filled in by parameter type (strings and dates quoted, numbers as-is, null per your setting)
+· When the count does not match or the SQL was truncated in the log, it names the bad statement instead of handing you wrong SQL that looks fine
+· Every result carries its elapsed time and affected row count
+
+[Console]
+· SQL syntax highlighting in Run / Debug — keywords and string parameters in different colors, exceptions and WHERE-less UPDATE/DELETE in bold
+· The `Preparing:` line is clickable: one click restores that statement into the panel and brings it up — no more select → switch panel → paste
+· Ships regex and colors only; it never reads console text
+
+[Inspection & history]
+· A parameter table showing each `?` with its value, type and position in the SQL
+· Static warnings for WHERE-less UPDATE / DELETE and full-table operations
+· Filter by type, one-click copy, the last 10 restorations, and a status bar count
+
+Reads only the current editor text and the console line you clicked, computes locally — no network, no code execution, no project file modification.
+
+👇 Join our QQ group 👉 700072697 👈"""
+authors = ["皓屿"]
+homepage = "https://github.com/haoyu688/openidea-mybatis-log"
 license = "Apache-2.0"
-change-notes = """0.2.1 — 历史记录修好
+change-notes = """0.4.0 — 控制台里点一下就能还原
+· 升级到 Plugin API 1.21（最低要求 OpenIDEA 0.1.58）；旧的 0.3.0 包继续可用
+· 新增：Run / Debug 控制台里的 Preparing、Parameters 行变成可点击链接，点一下直接还原并打开面板，省掉选中 → 复制 → 粘贴三步（API 1.21 控制台链接规则）
+· 新增：可选「还原后弹通知」，带「复制」与「打开面板」按钮，默认关闭
+· 新增权限说明：copy 走系统剪贴板，安装弹窗里逐项写明用途
+· 仍然拿不到控制台内容：匹配由 IDE 做，只有你点的那一行才会传给插件
+0.3.0 — 控制台里的 MyBatis 日志直接上色
+· 升级到 Plugin API 1.21（最低要求 OpenIDEA 0.1.49）
+· 新增：Run / Debug 控制台里给 Preparing、Parameters、Total / Updates 整行着色，SQL 关键字、字符串参数分色，异常与无 WHERE 的修改语句加粗提示（API 1.12 控制台高亮规则）
+· 插件仍然拿不到控制台内容：只把正则和颜色交给 IDE，由 IDE 自己匹配，没有新增任何读取权限
+· 新增开关「在 Run / Debug 控制台里给 MyBatis 日志上色」，关掉即清除规则
+· 能力仍只有 editor.read + storage 两个 Low
+0.2.1 — 历史记录修好
 · 粘贴后停止输入约 1 秒会自动记一条历史，连续修改只合并为一条，不刷屏
 · 历史标签改为「SQL 类型 · 条数 · SQL 开头」，不再是一串看不出区别的时间戳
 · 「还原 SQL」按钮 / Ctrl+Enter 仍会立即另存一条；载入、删除、旧数据兼容均已补测试
@@ -21,17 +74,24 @@ change-notes = """0.2.1 — 历史记录修好
 · 关键字大写、子句换行美化、末尾分号、单双引号与 null 写法可配置
 · 结果一键复制、历史记录本地保存"""
 categories = ["tools"]
-engines.openidea = "^1.4"
+engines.openidea = "^1.21"
 icon = "icons/icon.svg"
 icon-dark = "icons/icon_dark.svg"
 wasm = "dist/plugin.wasm"
 activation = ["on-view:mybatis-log", "on-command:*"]
 
-# 能力即权限：editor.read 只读当前编辑器的选中文本，storage 只在本机存面板偏好与历史。
-# 不申请 project.read / editor.write / clipboard / net: / process:，插件不读项目文件、
-# 不写文件、不联网、不跑程序，也不读写系统剪贴板（复制由面板内选中完成）。
+# 能力即权限：editor.read 只读当前编辑器的选中文本，storage 只在本机存面板偏好与历史，
+# clipboard 用于通知里的「复制」按钮和「复制全部结果」命令（0.4.0 起）。
+# 不申请 project.read / editor.write / net: / process:，插件不读项目文件、
+# 不写文件、不联网、不跑程序。
 [capabilities]
-required = ["editor.read", "storage"]
+required = ["editor.read", "storage", "clipboard"]
+
+# 每项权限一句中文理由，会在安装授权弹窗里显示在 IDE 自己的说明下面。（Plugin API 1.19）
+[capabilities.reasons]
+"editor.read" = "读取你在编辑器里选中的日志文本，作为还原的输入；不读未打开的文件。"
+clipboard = "点「复制」时把还原出来的 SQL 放进系统剪贴板，只在你自己点的时候发生。"
+storage = "在本机记住面板选项和最近几次还原记录，卸载即清除，不上传任何内容。"
 
 [[contributes.commands]]
 id = "restore-selection"
@@ -41,6 +101,19 @@ category = "MyBatis Log"
 [[contributes.commands]]
 id = "clear"
 title = "MyBatis Log: 清空面板"
+category = "MyBatis Log"
+
+# 控制台里点日志行时由宿主调用（API 1.21 的 console-link）。
+# 不放进命令面板：用户不会主动去执行「还原某一行控制台日志」。
+[[contributes.commands]]
+id = "restore-console-line"
+title = "MyBatis Log: 还原控制台点击的那一行"
+category = "MyBatis Log"
+
+# 通知里的「复制」按钮走这条。
+[[contributes.commands]]
+id = "copy-all"
+title = "MyBatis Log: 复制全部还原结果"
 category = "MyBatis Log"
 
 [[contributes.keymaps]]

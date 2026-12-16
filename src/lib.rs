@@ -6,10 +6,13 @@
 //! 插件实例随时会被 IDE 回收再重建，所以持久状态一律放 `host::storage`，
 //! 且每个入口都先 `ensure_loaded()`；还原结果不从存储读，init 时重算即可（纯文本，微秒级）。
 
+mod console;
+mod console_link;
 mod restore;
 
 use openidea_plugin::{
-    Error, Invocation, Plugin, StatusItem, host, register_plugin,
+    Error, Invocation, NotificationAction, NotificationLevel, Plugin, StatusItem, host,
+    register_plugin,
     views::{View, ViewEvent, Viewport, Views},
 };
 use restore::{MAX_INPUT_BYTES, Options, Restored, restore as restore_log, truncate_utf8};
@@ -47,6 +50,9 @@ struct State {
     show_param_table: bool,
     /// 面板里是否显示静态 SQL 风险提示。
     risk_hints: bool,
+    /// 还原完之后是否弹一条带「复制 / 打开面板」按钮的通知（API 1.3 的 notify）。
+    /// 默认关：从控制台点链接时面板已经打开了，再弹通知反而吵。
+    notify_after_restore: bool,
 }
 
 impl Default for State {
@@ -59,6 +65,7 @@ impl Default for State {
             max_history: 10,
             show_param_table: true,
             risk_hints: true,
+            notify_after_restore: false,
         }
     }
 }
@@ -82,6 +89,7 @@ impl State {
                 .unwrap_or(10),
             show_param_table: host::setting_bool("showParamTable").unwrap_or(true),
             risk_hints: host::setting_bool("riskHints").unwrap_or(true),
+            notify_after_restore: host::setting_bool("notifyAfterRestore").unwrap_or(false),
             ..Self::default()
         }
     }
@@ -240,6 +248,49 @@ impl MybatisLog {
         self.set_input("", false, false, "");
     }
 
+    /// 还原完一条之后，按开关弹一条带按钮的通知（API 1.3 的 `notify`）。
+    ///
+    /// 按钮会执行插件自己的命令，所以「复制」不需要用户再去面板里点一次。
+    /// 默认关：面板已经打开了，再多一条通知是噪音；需要的人自己在设置里开。
+    fn notify_restored(&self) {
+        if !self.state.notify_after_restore || self.results.is_empty() {
+            return;
+        }
+        let body = self
+            .results
+            .first()
+            .map(|r| {
+                let head: String = r.sql.chars().take(80).collect();
+                if r.sql.chars().count() > 80 {
+                    format!("{head}…")
+                } else {
+                    head
+                }
+            })
+            .unwrap_or_default();
+        let title = format!("已还原 {} 条 SQL", self.results.len());
+        let actions = [
+            NotificationAction::new("复制", "copy-all"),
+            NotificationAction::new("打开面板", "open"),
+        ];
+        let _ = host::notify_with_actions(NotificationLevel::Info, &title, &body, &actions);
+    }
+
+    /// 把「全部还原结果」拼成可执行 SQL，供通知里的「复制」按钮和命令用。
+    fn all_sql(&self) -> String {
+        let mut text = String::new();
+        for item in &self.results {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(&item.sql);
+            if !item.sql.trim_end().ends_with(';') {
+                text.push(';');
+            }
+        }
+        text
+    }
+
     fn set_option(&mut self, key: &str, value: &Value) {
         let changed = match key {
             "pretty" => value.as_bool().map(|v| {
@@ -287,6 +338,13 @@ impl MybatisLog {
                 self.load();
                 self.recompute();
                 self.update_status();
+                // 控制台高亮只在启动时下发一次（API 1.12）；插件不读控制台内容，
+                // 颜色由 IDE 自己套。设置项关掉时下发空列表即清除。
+                console::apply(host::setting_bool(console::SETTING_KEY).unwrap_or(true));
+                // 控制台行可点击（API 1.21）：点一下才把那一行作为命令参数传回来。
+                console_link::apply(
+                    host::setting_bool(console_link::SETTING_KEY).unwrap_or(true),
+                );
                 self.push();
             }
             "restore" => {
@@ -364,7 +422,7 @@ impl Plugin for MybatisLog {
         &mut self,
         id: &str,
         ctx: &Invocation,
-        _arg: Option<&str>,
+        arg: Option<&str>,
     ) -> Result<Option<String>, Error> {
         self.ensure_loaded();
         match id {
@@ -377,7 +435,35 @@ impl Plugin for MybatisLog {
                         "没有识别到 Preparing: 日志行，面板里说明了支持的格式".to_string(),
                     ));
                 }
+                self.notify_restored();
                 Ok(Some(format!("已还原 {} 条 SQL", self.results.len())))
+            }
+            // 控制台里点一下命中行就走这条（API 1.21）：宿主把整行文本当参数传进来。
+            // 这里先剥掉时间戳 / 线程 / logger 前缀，剩下的正文才认得出来。
+            "restore-console-line" => {
+                let Some(raw) = arg else {
+                    return Ok(None);
+                };
+                let line = console_link::strip_prefix(raw);
+                if line.is_empty() {
+                    return Ok(None);
+                }
+                self.set_input(line, true, false, "控制台点击");
+                let _ = host::reveal_view(VIEW);
+                if self.results.is_empty() {
+                    // 只点到 Preparing 一行时没有参数，但 SQL 仍然能出；真出不来才提示。
+                    return Ok(Some("这一行没能还原成 SQL".to_string()));
+                }
+                self.notify_restored();
+                Ok(Some(format!("已还原 {} 条 SQL", self.results.len())))
+            }
+            "copy-all" => {
+                let sql = self.all_sql();
+                if sql.is_empty() {
+                    return Ok(Some("还没有可复制的结果".to_string()));
+                }
+                host::copy_to_clipboard(&sql)?;
+                Ok(Some(format!("已复制 {} 条 SQL", self.results.len())))
             }
             "clear" => {
                 self.clear();
@@ -569,5 +655,85 @@ mod tests {
         assert!(p.results.is_empty());
         p.on_message("not json");
         p.on_message(&json!({ "type": "unknown" }).to_string());
+    }
+
+    #[test]
+    fn a_console_click_restores_after_stripping_the_log_prefix() {
+        let host = openidea_plugin::mock::MockHost::install();
+        let mut p = plugin();
+        let ctx = host.invocation();
+        // 宿主把整行原样传进来，带时间戳、线程、logger。
+        let line = "2026-11-13 10:00:00.123 DEBUG 1 --- [main] c.e.mapper.UserMapper.selectById : ==>  Preparing: select * from user where id = ? and name = ?";
+        let out = p.run_command("restore-console-line", &ctx, Some(line)).unwrap();
+        assert!(out.unwrap().contains("已还原 1 条 SQL"));
+        assert_eq!(p.source, "控制台点击");
+        assert_eq!(p.results.len(), 1);
+        assert!(p.results[0].sql.contains("select * from user"));
+        // 只点到 Preparing 一行时没有 Parameters，占位符原样留着，并给出提示。
+        assert!(p.results[0].sql.contains('?'), "缺参数行时占位符应保留");
+        assert!(p.results[0].warnings.iter().any(|w| w.contains("Parameters")));
+        assert_eq!(host.revealed_views(), vec![VIEW.to_string()]);
+    }
+
+    #[test]
+    fn clicking_a_parameters_line_restores_nothing_on_its_own() {
+        // 参数行没有语句可附着，还原是空的；控制台里也不给它挂链接。
+        let host = openidea_plugin::mock::MockHost::install();
+        let mut p = plugin();
+        let line = "2026-11-13 10:00:00.130 DEBUG 1 --- [main] c.e.mapper.UserMapper.selectById : ==> Parameters: 7(Long), 张三(String)";
+        let out = p.run_command("restore-console-line", &host.invocation(), Some(line)).unwrap();
+        assert!(out.unwrap().contains("没能还原成 SQL"));
+        assert!(p.results.is_empty());
+    }
+
+    #[test]
+    fn a_console_click_without_an_argument_does_nothing() {
+        let host = openidea_plugin::mock::MockHost::install();
+        let mut p = plugin();
+        assert!(p.run_command("restore-console-line", &host.invocation(), None).unwrap().is_none());
+        assert!(p.results.is_empty());
+    }
+
+    #[test]
+    fn copy_all_needs_clipboard_and_joins_the_results() {
+        let host = openidea_plugin::mock::MockHost::install()
+            .with_capabilities(&["editor.read", "storage", "clipboard"]);
+        let mut p = plugin();
+        let ctx = host.invocation();
+        p.set_input(LOG, false, false, "测试");
+        let out = p.run_command("copy-all", &ctx, None).unwrap().unwrap();
+        assert!(out.contains("已复制 1 条"));
+        let clip = host.clipboard().unwrap();
+        assert!(clip.contains("select * from user"));
+        assert!(clip.trim_end().ends_with(';'), "复制出的 SQL 应带分号，方便直接执行");
+    }
+
+    #[test]
+    fn copy_all_reports_an_empty_result_set() {
+        let host = openidea_plugin::mock::MockHost::install()
+            .with_capabilities(&["editor.read", "storage", "clipboard"]);
+        let mut p = plugin();
+        let out = p.run_command("copy-all", &host.invocation(), None).unwrap().unwrap();
+        assert!(out.contains("还没有可复制的结果"));
+    }
+
+    #[test]
+    fn the_restore_notification_is_opt_in() {
+        let host = openidea_plugin::mock::MockHost::install()
+            .with_capabilities(&["editor.read", "storage", "clipboard"]);
+        let mut p = plugin();
+        p.set_input(LOG, false, false, "测试");
+
+        // 默认关：不弹通知，免得每次还原都多一条。
+        p.notify_restored();
+        assert!(host.notifications_with_actions().is_empty());
+
+        p.state.notify_after_restore = true;
+        p.notify_restored();
+        let sent = host.notifications_with_actions();
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].notification.title.contains("已还原 1 条 SQL"));
+        let labels: Vec<_> = sent[0].actions.iter().map(|a| a.label.as_str()).collect();
+        assert_eq!(labels, vec!["复制", "打开面板"]);
     }
 }

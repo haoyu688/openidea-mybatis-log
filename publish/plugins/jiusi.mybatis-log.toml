@@ -1,12 +1,22 @@
-repository = "https://github.com/jiusi666/openidea-mybatis-log"
+repository = "https://github.com/haoyu688/openidea-mybatis-log"
 suggest = ["pom.xml", "build.gradle", "build.gradle.kts", "src/main/resources/logback-spring.xml", "src/main/resources/logback.xml", "src/main/resources/application.yml"]
 
 [[versions]]
 version = "0.1.0"
-package = "https://github.com/jiusi666/openidea-mybatis-log/releases/download/v0.1.0/jiusi.mybatis-log-0.1.0.oiplugin"
+package = "https://github.com/haoyu688/openidea-mybatis-log/releases/download/v0.1.0/jiusi.mybatis-log-0.1.0.oiplugin"
 sha256 = "b2e21db68036fb802d7e37f5f0c2da0f1bff58db614094fdb803030955f5d13f"
 
 [[versions]]
 version = "0.2.1"
-package = "https://github.com/jiusi666/openidea-mybatis-log/releases/download/v0.2.1/jiusi.mybatis-log-0.2.1.oiplugin"
+package = "https://github.com/haoyu688/openidea-mybatis-log/releases/download/v0.2.1/jiusi.mybatis-log-0.2.1.oiplugin"
 sha256 = "8bdf0cdaf7c82dc5115ee81d7065f3739e7dba48486620691e7161d88202a534"
+
+[[versions]]
+version = "0.3.0"
+package = "https://github.com/haoyu688/openidea-mybatis-log/releases/download/v0.3.0/jiusi.mybatis-log-0.3.0.oiplugin"
+sha256 = "9a8ffa409678198aa2a5e36ba0c040a5533ab9fe738c13c95bf83ff1d5ff4347"
+
+[[versions]]
+version = "0.4.0"
+package = "https://github.com/haoyu688/openidea-mybatis-log/releases/download/v0.4.0/jiusi.mybatis-log-0.4.0.oiplugin"
+sha256 = "c7dc70629fbbc1b7fb317eb41559c9f70d137308c4b7588250bf88ba852ef961"

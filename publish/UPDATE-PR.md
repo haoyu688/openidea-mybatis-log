@@ -14,7 +14,7 @@ Update jiusi.mybatis-log to 0.2.1
 ### jiusi.mybatis-log → 0.2.1
 
 Adds `0.2.1` to the version list; the earlier `[[versions]]` tables stay published for anyone on an older `engines.openidea`. Release:
-https://github.com/jiusi666/openidea-mybatis-log/releases/tag/v0.2.1
+https://github.com/haoyu688/openidea-mybatis-log/releases/tag/v0.2.1
 
 #### What changed
 

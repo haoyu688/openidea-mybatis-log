@@ -48,6 +48,24 @@
    "type": "boolean",
    "title": "显示静态 SQL 风险提示（无 WHERE 的 UPDATE/DELETE 等）",
    "default": true
+  },
+  "consoleHighlight": {
+   "type": "boolean",
+   "title": "在 Run / Debug 控制台里给 MyBatis 日志上色",
+   "description": "需要 OpenIDEA 0.1.49 及以上。只下发正则与颜色，插件不读取控制台内容。",
+   "default": true
+  },
+  "consoleLinks": {
+   "type": "boolean",
+   "title": "控制台里的 MyBatis 日志行可点击还原",
+   "description": "点击 Preparing / Parameters 行就直接还原并打开面板，省掉手动选中再粘贴。需要 OpenIDEA 0.1.58 及以上；同样只有你点的那一行才会传给插件。",
+   "default": true
+  },
+  "notifyAfterRestore": {
+   "type": "boolean",
+   "title": "还原后弹一条通知，带「复制」与「打开面板」按钮",
+   "description": "默认关闭：还原时面板已经打开了，多一条通知容易变成噪音。",
+   "default": false
   }
  }
 }

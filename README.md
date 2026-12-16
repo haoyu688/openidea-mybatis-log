@@ -4,12 +4,26 @@
 
 > **定位**：只做「日志 → SQL」这一件事。Mapper 接口与 XML 之间的跳转请用官方示例插件 `openidea.mybatis`（MyBatis Navigator，0.4.1 已含 gutter 图标与 Ctrl+B）；本插件不重复导航，官方示例和社区市场里也都没有 SQL 日志还原类插件。
 
-> **状态**：已上架 OpenIDEA 社区插件市场，插件 id `jiusi.mybatis-log`，本地已升级到 **0.2.1**（市场条目仍为 0.1.0，验收通过后再发版），许可 Apache-2.0，插件 API `^1.4`。
+> **状态**：已上架 OpenIDEA 社区插件市场，插件 id `jiusi.mybatis-log`，当前 **0.4.0**，许可 Apache-2.0，插件 API `^1.21`。
+
+## 概览 · Overview
+
+**中文** — 把 MyBatis / MyBatis-Plus / Hibernate 日志里的 Preparing + Parameters 还原成可以直接执行的 SQL。`?` 按类型替换，批量一次还原多条，参数个数不符、SQL 被截断会直接提示，附耗时与影响行数。0.3.0 起控制台本身也按 SQL 语法上色；0.4.0 起**那行 `Preparing:` 直接可点**——点一下就把这条还原好放进面板，不用先选中再切面板。只读编辑器文本，本机计算。
+
+**English** — Turns MyBatis / MyBatis-Plus / Hibernate `Preparing` and `Parameters` lines back into runnable SQL. `?` placeholders get typed substitution, whole runs restore in one pass, and mismatched parameter counts or truncated statements are flagged with execution time and affected rows attached. Since 0.3.0 the console itself is syntax-highlighted too; since 0.4.0 each `Preparing:` line is **clickable** — one click restores that statement into the panel, no selecting and switching panels first. Reads editor text only, computes locally.
+
+| | |
+| --- | --- |
+| 输入 / Input | 日志文本（编辑器选中或粘贴） |
+| 还原 / Restore | 类型化参数回填 · 批量 |
+| 控制台 / Console | SQL 语法着色 · 日志行可点（API 1.12 / 1.21） |
+| 权限 / Permissions | `editor.read` + `storage`（Low） |
+| 明确不做 / Not doing | 不执行 SQL、不读控制台文本 / no SQL execution, no console reading |
 
 ## 安装
 
 - **市场安装**：`Settings › Plugins › Available` 搜索「MyBatis Log」（目前是 0.1.0）。
-- **本地 0.2.1 验收**（推荐本次用这个）：`Settings › Plugins › Install from Disk`，选 `dist/jiusi.mybatis-log-0.2.1.oiplugin`；或用 `openidea-plugin link` 直接加载本目录。
+- **本地 0.3.0 验收**（推荐本次用这个）：`Settings › Plugins › Install from Disk`，选 `dist/jiusi.mybatis-log-0.3.0.oiplugin`；或用 `openidea-plugin link` 直接加载本目录。
 - 0.2.1 **能力没有变化**，仍是 `editor.read` + `storage` 两个 Low，升级不会触发「Needs permission」。
 - 装完在右侧工具窗口打开「MyBatis Log」，无需重启。
 
@@ -41,6 +55,9 @@ select id, name, status from user where id = 1001 and status = 'ACTIVE'
 - **0.2.0 · 参数对照表**：序号 / 原始值 / Java 类型 / 回填结果，可在「参数表」开关里切回紧凑 chip。
 - **0.2.0 · 筛选与风险**：按 SQL 类型、关键字筛选，「只看风险」；静态提示无 `WHERE` 的 UPDATE/DELETE、TRUNCATE/DROP/ALTER、无过滤的 `SELECT *`。
 - **0.2.0 · 语法高亮**：关键字、字符串、数字，以及 `--` / `/* */` 注释。
+- **0.3.0 · 控制台高亮**（API 1.12）：Run / Debug 控制台里 `Preparing`、`Parameters`、`Total` / `Updates` 整行着色，SQL 关键字与字符串参数分色，异常和「无 WHERE 的修改语句」加粗。插件只把正则和颜色交给 IDE，**不读取控制台内容**，也没有新增权限；设置里可一键关闭。
+- **0.4.0 · 日志行直接可点**（`ui.set-console-links`，API 1.21）：控制台里那条 `Preparing:` 现在带下划线，**点一下就把这条 SQL 还原进面板并弹出来**，不用先选中文本、再切面板、再粘贴。只给 `Preparing` 行挂链接——单点一行 `Parameters` 没有语句可附着，还原出来是空的，挂了反而误导。日志行前面的时间戳 / 线程 / logger 前缀会自动剥掉。设置项 `consoleLinks` 可关。
+- **0.4.0 · 还原后可以顺手做完剩下的**：选中多条批量还原后（或点控制台还原后）会弹一条通知，上面带「复制」「打开面板」两个按钮，省掉再去面板里找。整天关着面板写代码的人会喜欢这个。设置项 `notifyAfterRestore`（默认关）。
 
 设置面板新增 `显示参数对照表` 与 `显示静态 SQL 风险提示`，默认都开启；面板里也能直接切换，选项存在本机。
 
@@ -103,7 +120,7 @@ Windows + Git Bash 下若报 `link: extra operand`，是 Git 自带的 `link` �
 | `src/lib.rs` | WASM 侧：状态、命令、视图消息、设置与状态栏（6 个单测） |
 | `web/index.html` | 沙箱面板，单文件；直接用浏览器打开可看本地预览 |
 | `settings.schema.json` | 设置面板字段 |
-| `vendor/openidea-plugin` | SDK 源码快照（API 1.4），保证离线可构建 |
+| `vendor/openidea-plugin` | SDK 源码快照（API 1.21），保证离线可构建 |
 | `scripts/oiplugin.py` | 打包、签名、校验；能力白名单已按官方 `capabilities.mdx` 补齐 |
 | `publish/` | registry 条目与 PR 草稿 |
 
@@ -119,11 +136,11 @@ Windows + Git Bash 下若报 `link: extra operand`，是 Git 自带的 `link` �
 
 已上架 [OpenIDEA 社区插件市场](https://github.com/l0ng-ai/openidea-plugins)：
 
-- 源码：https://github.com/jiusi666/openidea-mybatis-log
+- 源码：https://github.com/haoyu688/openidea-mybatis-log
 - 市场条目：`plugins/jiusi.mybatis-log.toml`
-- Release：https://github.com/jiusi666/openidea-mybatis-log/releases/tag/v0.1.0
+- Release：https://github.com/haoyu688/openidea-mybatis-log/releases/tag/v0.1.0
 - 首次上架 PR：https://github.com/l0ng-ai/openidea-plugins/pull/117
-- 本地 0.2.1 包：`dist/jiusi.mybatis-log-0.2.1.oiplugin`，用于 `Install from Disk` 验收；验收通过后再发 v0.2.1 Release 并更新 registry 条目。
+- 本地 0.3.0 包：`dist/jiusi.mybatis-log-0.3.0.oiplugin`，用于 `Install from Disk` 验收；验收通过后再发 v0.3.0 Release 并更新 registry 条目。
 
 `publish/` 里是 registry 条目与 PR 草稿；条目上的 `suggest` 会让插件出现在含 `pom.xml` / `logback-spring.xml` 等文件的项目下「Suggested for This Project」。
 
@@ -133,14 +150,16 @@ Windows + Git Bash 下若报 `link: extra operand`，是 Git 自带的 `link` �
 
 - **✅ 0.2.1 · 历史记录修好（已完成）**：停止输入自动保存、连续修改合并、可读标签、旧存储兼容。
 - **✅ 0.2.0 · 零新能力增强（已完成，本地验收中）**：SQL 类型徽章与 logger 分组着色、耗时与 `Total:` / `Updates:` 影响行数、参数对照表、按类型与关键字筛选、静态风险提示、注释高亮，新增 Hibernate / P6Spy / log4j2 JSON 方言。仍只用 `editor.read` + `storage` 两个 Low，**不需要重新授权**。
-- **0.3.0 · 日志文件跟随**：用 `files-changed` + `subscribe-paths`（API 1.3）监听项目内 `*.log`，配合 `project.read` 增量读取新增行并自动还原，逼近 IDEA 原版「自动出 SQL」的体验。新增的 `events` + `project.read` 仍是 Low，但会触发一次「Needs permission」重新授权。
-- **0.4.0 · 可选体验**：把 `clipboard` 作为 **optional** 能力，让「复制」真正一键完成；不勾选时继续用面板内选中复制。
+- **✅ 0.3.0 · 控制台高亮（已完成）**：用 `ui.set-console-rules`（API 1.12）把 Preparing / Parameters 按 SQL 语法着色，异常行整行标红。插件只下发正则与颜色，不读取控制台文本，也不需要新权限。
+- **✅ 0.4.0 · 日志行可点（已完成）**：`ui.set-console-links`（API 1.21）给 `Preparing:` 行挂可点击区域，点击即还原并弹面板；还原后可选弹带按钮的通知。仍不读取控制台内容。
+- **0.5.0 · 日志文件跟随（计划）**：用 `files-changed` + `subscribe-paths`（API 1.3）监听项目内 `*.log`，配合 `project.read` 增量读取新增行并自动还原，逼近 IDEA 原版「自动出 SQL」的体验。新增的 `events` + `project.read` 仍是 Low，但会触发一次「Needs permission」重新授权。
+- **0.5.0 · 可选体验**：把 `clipboard` 作为 **optional** 能力，让「复制」真正一键完成；不勾选时继续用面板内选中复制。
 
-**明确不做**：拦截 IDE 原生 Run/Debug 控制台输出（插件 API 没有 console-output 事件）、在原生控制台里染色、直接执行 SQL（IDE 已有 Database 工具窗，且会引入数据库连接权限）、读取项目外日志（`fs.read:` 是 High）、上传任何日志。
+**明确不做**：读取或拦截 IDE 原生 Run/Debug 控制台的内容（插件只下发正则与颜色，不拿日志文本）、直接执行 SQL（IDE 已有 Database 工具窗，且会引入数据库连接权限）、读取项目外日志（`fs.read:` 是 High）、上传任何日志。
 
 ## 交流
 
-Java 技术交流 Q 群：700072697
+技术交流Q群：700072697
 
 ## 许可
 

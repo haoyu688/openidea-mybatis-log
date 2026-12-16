@@ -18,7 +18,7 @@
 ## 执行顺序（已按此完成，顺序不能颠倒）
 
 1. `git init` + 初始 commit `0543455`。
-2. 创建公开仓库 `jiusi666/openidea-mybatis-log`，设 `origin`，分支统一 `main` 并 push。
+2. 创建公开仓库 `haoyu688/openidea-mybatis-log`，设 `origin`，分支统一 `main` 并 push。
 3. 打 tag `v0.1.0` 并推送。
 4. 创建 **非草稿** Release `v0.1.0`，正文用 `publish/RELEASE-NOTES.md`，上传附件 `jiusi.mybatis-log-0.1.0.oiplugin`（文件名不能改）。
 5. `python scripts/check_release.py` 核远端附件 sha256、验签、比对本地字节。
@@ -29,8 +29,8 @@
 
 | 项 | 结果 |
 | --- | --- |
-| 源码 | https://github.com/jiusi666/openidea-mybatis-log （main，commit `0543455`；文档状态更新后另有一次 commit） |
-| Release | https://github.com/jiusi666/openidea-mybatis-log/releases/tag/v0.1.0 ，`draft=false`，附件 `jiusi.mybatis-log-0.1.0.oiplugin`（117562 字节） |
+| 源码 | https://github.com/haoyu688/openidea-mybatis-log （main，commit `0543455`；文档状态更新后另有一次 commit） |
+| Release | https://github.com/haoyu688/openidea-mybatis-log/releases/tag/v0.1.0 ，`draft=false`，附件 `jiusi.mybatis-log-0.1.0.oiplugin`（117562 字节） |
 | 远端校验 | `check_release.py` 全过：sha256 一致、摘要重算与 Ed25519 验签通过、与本地 `dist/` 字节一致 |
 | registry PR | https://github.com/l0ng-ai/openidea-plugins/pull/117 ，`state=open`，diff 只有新增 `plugins/jiusi.mybatis-log.toml`（+6 行），没有改动 `publishers/jiusi.toml` |
 

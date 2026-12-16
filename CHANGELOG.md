@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.0
+
+日志行本身就是入口。
+
+- **控制台日志行可点击**（`ui.set-console-links`，API 1.21）：Run / Debug 控制台里那条 `Preparing:` 现在带可点击区域，**点一下就把这条 SQL 还原进面板并弹出来**。此前得先选中一段日志、切到面板、再粘进去——三步变一步。日志行前面的时间戳 / 线程 / logger 前缀会先剥掉，只保留 `==> Preparing: ...`。
+- 只给 `Preparing` 行挂链接。单点一行 `Parameters` 没有语句可附着，还原出来必然是空的，挂了反而误导用户。
+- **还原后的通知带按钮**（`notify_with_actions`）：选中多条批量还原、或点控制台还原之后，弹一条通知，上面直接有「复制」「打开面板」。整天关着面板写代码的人不用再去面板里翻。设置项 `notifyAfterRestore`，**默认关**——不想被通知打断的人不该被迫改设置。
+- 新增命令 `restore-console-line`、`copy-all`；新增设置项 `consoleLinks`（默认开）、`notifyAfterRestore`（默认关）。
+- 升级 `engines.openidea` 到 `^1.21`；仍然不读取控制台文本，权限不变（`editor.read` + `storage` + `clipboard`）。单测 40 → 54。
+
+## 0.3.0
+
+日志还没进面板，先在控制台里看得懂。
+
+- **SDK 升级到 Plugin API 1.21**，最低要求 OpenIDEA 0.1.49（`engines.openidea = "^1.12"`，取 1.12 是因为用到了控制台高亮规则）。
+- **控制台高亮规则**（`ui.set-console-rules`，API 1.12）：在 Run / Debug 控制台里，`Preparing`（蓝、加粗）、`Parameters`（青）、`Total` / `Updates`（绿）整行着色；`SELECT / INSERT / UPDATE / DELETE / WITH` 洋红加粗，`FROM / JOIN / WHERE / ORDER BY` 等子句蓝，字符串参数绿；`SQLSyntaxErrorException`、连接池耗尽、死锁等异常整行红加粗。
+- **没有新增任何权限**：插件把正则和颜色交给 IDE，由 IDE 自己匹配控制台输出，插件始终拿不到日志文本，仍然是 `editor.read` + `storage`。
+- 新增设置项 `consoleHighlight`（默认开）；关掉时下发空规则列表，等于清除，不会残留上一版的配色。
+- 规则顺序即优先级：整行级规则在前、关键字规则在后，避免正常语句被涂成一片。
+- 新增测试 3 项（37 → 40），覆盖规则非空且启用、整行规则优先、设置键与 schema 一致。
+
 ## 0.2.1 — 历史记录修好
 
 - **问题**：粘贴触发的自动还原走 `remember:false`，历史下拉框长期为空；且历史标签取日志第一行前 56 字符，带时间戳的日志看起来全是同一串前缀。

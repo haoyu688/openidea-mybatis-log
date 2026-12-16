@@ -3,7 +3,7 @@
 > 提给 [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins) 的 PR 正文草稿。
 > publisher `jiusi` 已在 registry 中，本地 `publishers/jiusi.toml` 与官方条目逐字一致，
 > 所以 PR 的实际差异只有新增的 `plugins/jiusi.mybatis-log.toml`。
-> 顺序：先把源码推到 `jiusi666/openidea-mybatis-log`，发 `v0.1.0` Release 并上传
+> 顺序：先把源码推到 `haoyu688/openidea-mybatis-log`，发 `v0.1.0` Release 并上传
 > `jiusi.mybatis-log-0.1.0.oiplugin`，再跑 `python scripts/open_pr.py`。以上三步已于 2026-11-11 执行，
 > PR 为 https://github.com/l0ng-ai/openidea-plugins/pull/117 。
 
@@ -44,7 +44,7 @@ XML gutter icons and Go to Definition; this plugin does not duplicate it, and no
 in the registry currently restores MyBatis SQL logs. The official `string-tools` example
 is a set of generic plain-text commands; this is structure-aware SQL reconstruction.
 
-Source: https://github.com/jiusi666/openidea-mybatis-log (Apache-2.0).
+Source: https://github.com/haoyu688/openidea-mybatis-log (Apache-2.0).
 
 ### Capabilities
 
