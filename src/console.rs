@@ -14,15 +14,25 @@ pub const SETTING_KEY: &str = "consoleHighlight";
 /// 一次性把控制台规则下发到宿主。`enabled = false` 时下发空列表，
 /// 等于把上一个版本留下的规则清掉；宿主不支持（API < 1.12）时返回错误，
 /// 插件照常工作，只是控制台没有颜色。
-pub fn apply(enabled: bool) {
+pub fn apply(enabled: bool) -> Result<(), openidea_plugin::Error> {
     let rules = if enabled { rules() } else { Vec::new() };
-    let _ = host::set_console_rules(&rules);
+    host::set_console_rules(&rules)
 }
 
 fn rule(pattern: &str, fg: Option<&str>, styles: &[&str], whole_line: bool) -> ConsoleRule {
+    rule_with_case(pattern, true, fg, styles, whole_line)
+}
+
+fn rule_with_case(
+    pattern: &str,
+    ignore_case: bool,
+    fg: Option<&str>,
+    styles: &[&str],
+    whole_line: bool,
+) -> ConsoleRule {
     ConsoleRule {
         pattern: pattern.to_string(),
-        ignore_case: false,
+        ignore_case,
         foreground: fg.map(str::to_string),
         background: None,
         styles: styles.iter().map(|s| s.to_string()).collect(),
@@ -31,30 +41,49 @@ fn rule(pattern: &str, fg: Option<&str>, styles: &[&str], whole_line: bool) -> C
     }
 }
 
-/// 规则顺序即优先级：整行级规则在前，关键字规则在后。
+/// 规则顺序即优先级：先按行分类（Preparing / Parameters / Total / 异常），
+/// 再给 SQL 关键字分色，避免整行颜色被关键字规则盖掉。
+///
+/// 不追求控制台里还原出完整语法高亮：这里只做三类有用信号——
+/// 哪行是语句、哪行是参数、哪行是结果或报错。规则越多越花，反而看不清日志。
 fn rules() -> Vec<ConsoleRule> {
     vec![
-        // 整行级：能一眼分出「准备语句 / 参数 / 结果」三类，不必逐字读。
-        rule(r"^\s*(Preparing|==>\s*Preparing)\b", Some("bright-blue"), &["bold"], true),
-        rule(r"^\s*==>\s*Parameters\b", Some("bright-cyan"), &[], true),
-        rule(r"^\s*(<==\s*)?(Total|Updates)\s*:", Some("bright-green"), &[], true),
-        rule(r"^\s*==>\s*===>\s*Preparing", Some("bright-blue"), &["bold"], true),
-        // 关键错误：SQL 异常、连接池耗尽，整行标红并加粗。
+        // 整行级：不锚定行首，标准 logback / p6spy 的时间戳、线程、logger 前缀也能命中。
+        // 注意：宿主用 JavaScript 正则，**不支持 `(?i)`**，大小写靠 ignore_case。
+        rule(r"\bpreparing\s*:", Some("bright-blue"), &["bold"], true),
+        rule(r"==>\s*parameters\b", Some("bright-cyan"), &[], true),
+        rule(
+            r"<==\s*(?:total|updates)\s*:",
+            Some("bright-green"),
+            &[],
+            true,
+        ),
+        rule(
+            r"^\s*(?:total|updates)\s*:",
+            Some("bright-green"),
+            &[],
+            true,
+        ),
+        // SQL 异常、连接池耗尽、死锁：整行标红加粗。
         rule(
             r"(SQLSyntaxErrorException|SQLIntegrityConstraintViolationException|CommunicationsException|PoolExhausted|Deadlock|Timeout waiting)",
             Some("red"),
             &["bold"],
             true,
         ),
-        // 风险写法：无 WHERE 的修改语句，与面板里的静态风险提示对齐。
-        rule(r"\b(UPDATE|DELETE)\s+\S+", None, &["bold"], false),
-        // 关键字只给颜色，不动整行，避免把正常语句涂成一片。
-        rule(r"\b(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH)\b", Some("bright-magenta"), &["bold"], false),
-        rule(r"\b(FROM|JOIN|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|ON)\b", Some("blue"), &[], false),
-        rule(r"\bVALUES\b", Some("cyan"), &[], false),
-        rule(r"\b(NULL|true|false)\b", Some("bright-black"), &[], false),
-        // 参数回填后长这样：'abc'、123，给个弱化色，读 SQL 时不被数字打断。
-        rule(r"'[^']*'", Some("green"), &[], false),
+        // 只给 DML / 子句关键字分色，不动整行。
+        rule(
+            r"\b(SELECT|INSERT|UPDATE|DELETE|MERGE|WITH)\b",
+            Some("bright-magenta"),
+            &["bold"],
+            false,
+        ),
+        rule(
+            r"\b(FROM|JOIN|WHERE|GROUP BY|ORDER BY|HAVING|LIMIT|ON)\b",
+            Some("blue"),
+            &[],
+            false,
+        ),
     ]
 }
 
@@ -65,16 +94,30 @@ mod tests {
     #[test]
     fn rules_are_non_empty_and_enabled() {
         let r = rules();
-        assert!(r.len() >= 8, "规则不应该被删空");
+        assert!(r.len() >= 6, "规则不应该被删空");
         assert!(r.iter().all(|x| x.enabled && !x.pattern.is_empty()));
     }
 
     #[test]
     fn whole_line_rules_come_first() {
         let r = rules();
-        // 前四条是整行级：先按行分类，再谈关键字着色。
+        // 前四条（含 Total / Updates 两条写法）是整行级分类。
         let whole: Vec<_> = r.iter().take(4).collect();
         assert!(whole.iter().all(|x| x.whole_line));
+    }
+
+    #[test]
+    fn patterns_are_javascript_safe_and_lines_need_no_leading_marker() {
+        let r = rules();
+        // 宿主用 JavaScript 正则：不允许内联标志（`(?i)` 等），带上会让整批规则 invalid。
+        for x in &r {
+            for flag in ["(?i", "(?m", "(?s", "(?x", "(?-"] {
+                assert!(!x.pattern.contains(flag), "不能用内联标志：{}", x.pattern);
+            }
+        }
+        // 行首分类规则不锚定 `^`，标准日志的 时间戳/线程/logger 前缀也能命中。
+        assert!(r[0].pattern.contains("preparing") && !r[0].pattern.starts_with('^'));
+        assert!(r.iter().take(3).all(|x| x.ignore_case));
     }
 
     #[test]

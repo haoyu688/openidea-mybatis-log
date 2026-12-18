@@ -1,12 +1,37 @@
 # Changelog
 
+## 0.4.1
+
+控制台点击与高亮修好，点击可自动配对参数，支持多框架日志，支持右键还原并复制。
+
+- **右键还原并复制（`editor.context` 菜单）**：编辑器里选中 MyBatis 日志 → 右键 → `MyBatis Log: 还原并复制 SQL`，还原完成自动把可执行的单行 SQL 放进剪贴板（多条以 `;` 结尾逐行排列），直接粘贴使用；同时打开面板展示结果。没有识别到日志行时不覆盖剪贴板并提示。
+- **点击自动配对参数并复制（`run.output`，API 1.21）**：授权后在内存里保留最近的控制台输出（最多 3000 行 / 1 MiB，不写盘、不上传）；点 `Preparing:` 或 `Parameters:` 行时把同组的 `Preparing` + 紧随的 `Parameters`（批量多行）+ `<== Total:` / `<== Updates:` 拼回来，直接还原成带参数的可执行 SQL、**自动复制到剪贴板**并打开面板，不再只剩一堆 `?`，也省掉去面板再点「复制」。未授权 / 订阅前的旧输出 / 已滚出缓存时退回只还原被点的这一行并提示。
+- `Parameters:` 行也可点击；点它往前找最近的 `Preparing:`（不跨过上一组的 `Total`）；同一条语句重复出现取最新一次。
+- 新增 `run.output`（Medium）能力及说明；`capabilities.reasons` 同步补齐。
+
+- **根因：链接规则里的内联标志被宿主拒绝**。宿主用 JavaScript 正则，明确不支持 `(?i)`；0.4.0 的链接规则带了 `(?i)`，`set_console_links` 直接以 `invalid` 失败，而调用处 `let _ =` 把错误吞了——所以无论开不开面板，控制台里都既没有可点区域也没有高亮。现在改用 `ignore_case` 字段，规则下发失败也会弹通知而不是静默。
+
+- **修复：插件不激活**。控制台高亮与可点击链接此前只在面板 `init` 时下发，而插件是懒激活的——不先打开 MyBatis Log 面板，规则永远不会注册，控制台里既没有下划线也点不动。现在在 `activate` 里就下发规则，`activation` 增加 `on-startup-finished`，装完直接跑应用就能点。
+- **修复：点击参数解析错**（`restore-console-line`）。宿主（API 1.21）传给命令的是 JSON：`{ "text": 正则匹配片段, "line": 整行, "argument": ... }`，此前把整段 JSON 当日志行去剥前缀，还原结果不对。现在优先取 `line` 字段的整行，裸行输入也继续兼容。
+- **修复：带时间戳的日志行匹配不上高亮**。整行级规则原先用 `^` 锚定行首，标准 logback / p6spy 前缀（`2026-... DEBUG ... logger -==> Preparing: ...`）一条都命中不了；改为不锚定行首的写法，标准日志也能整行着色。
+- 链接规则合并成一条不锚定行首的 `\bpreparing:\s*\S`（`ignore_case = true`），覆盖所有日志前缀写法；高亮规则同样去掉内联标志、不锚定行首。
+- 设置项说明改为「Preparing / Parameters 行可点击还原」；链接高亮从 `Preparing:` 到行尾整段 SQL，可点区域更明显。
+- **多格式适配**：
+  - MyBatis：批量执行（一个 `Preparing` 后多行 `Parameters`）逐组展开；兼容 `[MyBatis] Preparing:`、无 `==>`、`- ==>` / `-==>`、ANSI 彩色转义、log4j2 JSON（含转义字符）；参数值里的逗号 / 括号 / JSON 正常拆分；`null(String)` 不再误判成 NULL；`<== Row:` 不再覆盖 `<== Total:` 行数；Timestamp 末尾 `.0` 去掉
+  - Hibernate：支持 `org.hibernate.SQL` / `o.h.SQL` logger 行、`format_sql=true` 的多行缩进 SQL、6.3+ 的 `(1:TYPE) <- [value]` 绑定、无序号 `as [TYPE] - [value]`、旧版 `binding 'v' to parameter: n`；类型为 VARCHAR 时像数字的值也会加引号
+  - ShardingSphere：`Actual SQL: ds ::: SQL ::: [params]`
+  - p6spy：默认单行格式、MyBatis-Plus `Consume Time / Execute SQL`、自定义 `sql：` / `语句:` 行
+  - log4jdbc、jOOQ、EclipseLink（含 `[EL Fine]: sql:`）、Spring JdbcTemplate
+- **精简与整理**：移除 0.4.0 的「还原后通知」（面板已打开，通知多余）；去掉「参数表」「风险提示」两个开关，参数对照表与风险提示常显；还原选项统一在面板工具栏调整，设置面板只留控制台高亮 / 可点击链接 / 状态栏 / 历史条数（消除两处开关各改各的）；控制台高亮规则精简为按行分类（Preparing / Parameters / Total / 异常）+ DML 与子句关键字，不再给每个单词分色；`restore.rs` 按职责拆成 `restore/{mod,parse,params,format,text}.rs`，重复的类型判断合并。
+- 单测 54 → 93。
+
 ## 0.4.0
 
 日志行本身就是入口。
 
 - **控制台日志行可点击**（`ui.set-console-links`，API 1.21）：Run / Debug 控制台里那条 `Preparing:` 现在带可点击区域，**点一下就把这条 SQL 还原进面板并弹出来**。此前得先选中一段日志、切到面板、再粘进去——三步变一步。日志行前面的时间戳 / 线程 / logger 前缀会先剥掉，只保留 `==> Preparing: ...`。
 - 只给 `Preparing` 行挂链接。单点一行 `Parameters` 没有语句可附着，还原出来必然是空的，挂了反而误导用户。
-- **还原后的通知带按钮**（`notify_with_actions`）：选中多条批量还原、或点控制台还原之后，弹一条通知，上面直接有「复制」「打开面板」。整天关着面板写代码的人不用再去面板里翻。设置项 `notifyAfterRestore`，**默认关**——不想被通知打断的人不该被迫改设置。
+- **还原后的通知带按钮**（`notify_with_actions`）：选中多条批量还原、或点控制台还原之后，弹一条通知，上面直接有「复制」「打开面板」。设置项 `notifyAfterRestore`，**默认关**（0.4.1 已移除：面板本来就会打开，通知多余）。
 - 新增命令 `restore-console-line`、`copy-all`；新增设置项 `consoleLinks`（默认开）、`notifyAfterRestore`（默认关）。
 - 升级 `engines.openidea` 到 `^1.21`；仍然不读取控制台文本，权限不变（`editor.read` + `storage` + `clipboard`）。单测 40 → 54。
 

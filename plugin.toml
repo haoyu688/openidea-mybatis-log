@@ -1,24 +1,27 @@
 id = "jiusi.mybatis-log"
 name = "MyBatis Log"
-version = "0.4.0"
+version = "0.4.1"
 description = """MyBatis / MyBatis-Plus / Hibernate 打出来的那两行 Preparing / Parameters，要拼成能跑的 SQL，以前得一行行挑占位符、对着类型加引号。这里选中就能还原，批量也行。
 
 【还原】
 · 批量一次还原多条语句，`?` 按参数类型自动回填（字符串加引号、日期加引号、数字原样、null 按设置写法）
+· 编辑器里选中日志右键「MyBatis Log: 还原并复制 SQL」：还原完自动把可执行 SQL 放进剪贴板，直接 Ctrl+V 用
+· 批量执行（同一 Preparing 后跟多组 Parameters）逐组展开成多条 SQL
+· 兼容 MyBatis / MyBatis-Plus（各种前缀、ANSI 彩色日志、log4j2 JSON）、Hibernate 5/6/7（含 format_sql 多行与 6.3 新绑定格式）、ShardingSphere Actual SQL、p6spy、log4jdbc、jOOQ、EclipseLink、Spring JdbcTemplate
 · 参数个数不符、SQL 被日志截断时直接提示哪一条有问题，不给你一段看不出毛病的错 SQL
 · 还原结果附耗时与影响行数
 
 【控制台】
 · Run / Debug 里按 SQL 语法着色，关键字、字符串参数分色，异常行与「无 WHERE 的修改语句」加粗
-· 那条 `Preparing:` 直接可点，点一下就把 SQL 还原进面板并弹出来——省掉选中 → 切面板 → 粘贴三步
-· 只下发正则与颜色，不读取控制台文本
+· `Preparing:` 与 `Parameters:` 都可点：点一下自动把这两行合并、回填参数，还原成可执行 SQL 并复制到剪贴板、打开面板——省掉选中 → 切面板 → 粘贴三步
+· 高亮与链接规则只下发正则与颜色；开启 run.output 权限后缓存最近的控制台输出，用来配对相邻的 Preparing / Parameters 行，仅存本机内存、不写盘、不上传
 
 【检查与留存】
 · 参数对照表：每个 `?` 对应的值、类型、在 SQL 里的位置
 · 静态风险提示：无 WHERE 的 UPDATE / DELETE、全表操作之类
 · 按类型筛选、一键复制、最近 10 次还原历史；状态栏显示最近一次的条数
 
-只读当前编辑器文本与你在控制台点的那一行，全部本机计算：不联网、不执行程序、不修改项目文件。
+只读当前编辑器文本、你在控制台点的那一行，以及（授权后）最近的控制台输出；全部本机计算：不联网、不执行程序、不修改项目文件。
 
 👇 技术交流 Q 群 👉 700072697 👈
 
@@ -26,26 +29,40 @@ English — Turning the Preparing / Parameters pair from MyBatis, MyBatis-Plus o
 
 [Restore]
 · Restore many statements at once; `?` is filled in by parameter type (strings and dates quoted, numbers as-is, null per your setting)
+· Right-click selected log lines in the editor → "MyBatis Log: 还原并复制 SQL": restores and puts the runnable SQL straight on the clipboard for Ctrl+V
+· Batched executions (one Preparing followed by several Parameters lines) expand into one statement per parameter set
+· Recognises MyBatis / MyBatis-Plus (all prefixes, ANSI-coloured logs, log4j2 JSON), Hibernate 5/6/7 (including multi-line format_sql and the 6.3 binding style), ShardingSphere Actual SQL, p6spy, log4jdbc, jOOQ, EclipseLink and Spring JdbcTemplate
 · When the count does not match or the SQL was truncated in the log, it names the bad statement instead of handing you wrong SQL that looks fine
 · Every result carries its elapsed time and affected row count
 
 [Console]
 · SQL syntax highlighting in Run / Debug — keywords and string parameters in different colors, exceptions and WHERE-less UPDATE/DELETE in bold
-· The `Preparing:` line is clickable: one click restores that statement into the panel and brings it up — no more select → switch panel → paste
-· Ships regex and colors only; it never reads console text
+· Both `Preparing:` and `Parameters:` lines are clickable: one click merges the pair, fills in the parameters and restores a runnable statement into the panel
+· Highlight and link rules ship regex and colors only; with the run.output grant the plugin keeps recent console output in memory to pair adjacent log lines — never written to disk or uploaded
 
 [Inspection & history]
 · A parameter table showing each `?` with its value, type and position in the SQL
 · Static warnings for WHERE-less UPDATE / DELETE and full-table operations
 · Filter by type, one-click copy, the last 10 restorations, and a status bar count
 
-Reads only the current editor text and the console line you clicked, computes locally — no network, no code execution, no project file modification.
+Reads the current editor text, the console line you clicked and (with the grant) recent console output; computes locally — no network, no code execution, no project file modification.
 
 👇 Join our QQ group 👉 700072697 👈"""
 authors = ["皓屿"]
 homepage = "https://github.com/haoyu688/openidea-mybatis-log"
 license = "Apache-2.0"
-change-notes = """0.4.0 — 控制台里点一下就能还原
+change-notes = """0.4.1 — 控制台点击与高亮修好，点击可自动配对参数，右键还原并复制
+· 新增：编辑器里选中日志后右键「MyBatis Log: 还原并复制 SQL」，还原完成自动把带参数的 SQL 放进剪贴板（多条以分号结尾逐行排列），直接粘贴即可
+· 新增：授权 run.output 后缓存最近的控制台输出；点击 Preparing（或 Parameters）行会自动合并这两行、回填参数，直接还原成可执行 SQL，**同时复制到剪贴板**并打开面板（不再只剩一堆 ?，也不用再去面板点复制）
+· 新增：Parameters 行也可点击；同一条语句重复出现时取最新的一条，批量执行的多组 Parameters 会逐组展开
+· 修复：不先打开 MyBatis Log 面板时插件不会被激活，控制台里的 Preparing 行既不上色也不可点；现在工作台就绪就注册规则
+· 修复：点击控制台链接时宿主传入的是 JSON（含 text / line），之前把整段 JSON 当成日志行，还原结果不对；现在取 line 字段的整行
+· 修复：高亮规则锚定行首，标准 logback / p6spy 带时间戳前缀的日志行匹配不上；现在整行着色也能命中
+· Preparing 与 Parameters 行都挂链接：从标记到行尾整段 SQL 可点，点哪一行都能配对还原
+· 适配更多日志场景：批量多组 Parameters、MyBatis 前缀变体 / ANSI 彩色 / log4j2 JSON、Hibernate 5/6/7（含 6.3 `(1:VARCHAR) <- [x]` 绑定与多行 format_sql）、ShardingSphere Actual SQL、p6spy 默认/MyBatis-Plus/自定义格式、log4jdbc、jOOQ、EclipseLink、Spring JdbcTemplate
+· 修正：`null(String)` 不再被当成 NULL；`<== Row:` 不再覆盖 `<== Total:` 行数；Timestamp 末尾 `.0` 自动去掉
+· 精简：移除 0.4.0 的「还原后通知」（面板已打开，通知多余）；去掉参数表 / 风险提示两个开关，参数对照表与风险提示常显；还原选项统一收在面板里，设置面板只留控制台高亮、可点击链接、状态栏与历史条数；控制台高亮规则精简为按行分类（Preparing / Parameters / Total / 异常）+ DML 关键字，不再给每个单词分色
+0.4.0 — 控制台里点一下就能还原
 · 升级到 Plugin API 1.21（最低要求 OpenIDEA 0.1.58）；旧的 0.3.0 包继续可用
 · 新增：Run / Debug 控制台里的 Preparing、Parameters 行变成可点击链接，点一下直接还原并打开面板，省掉选中 → 复制 → 粘贴三步（API 1.21 控制台链接规则）
 · 新增：可选「还原后弹通知」，带「复制」与「打开面板」按钮，默认关闭
@@ -78,25 +95,36 @@ engines.openidea = "^1.21"
 icon = "icons/icon.svg"
 icon-dark = "icons/icon_dark.svg"
 wasm = "dist/plugin.wasm"
-activation = ["on-view:mybatis-log", "on-command:*"]
+activation = ["on-view:mybatis-log", "on-command:*", "on-startup-finished"]
 
 # 能力即权限：editor.read 只读当前编辑器的选中文本，storage 只在本机存面板偏好与历史，
 # clipboard 用于通知里的「复制」按钮和「复制全部结果」命令（0.4.0 起）。
 # 不申请 project.read / editor.write / net: / process:，插件不读项目文件、
 # 不写文件、不联网、不跑程序。
 [capabilities]
-required = ["editor.read", "storage", "clipboard"]
+required = ["editor.read", "storage", "clipboard", "run.output"]
 
 # 每项权限一句中文理由，会在安装授权弹窗里显示在 IDE 自己的说明下面。（Plugin API 1.19）
 [capabilities.reasons]
 "editor.read" = "读取你在编辑器里选中的日志文本，作为还原的输入；不读未打开的文件。"
 clipboard = "点「复制」时把还原出来的 SQL 放进系统剪贴板，只在你自己点的时候发生。"
+"run.output" = "缓存 Run / Debug 控制台最近输出的日志行，点击 Preparing / Parameters 时把它们配对还原成带参数的 SQL；只在受信任项目生效，只存本机内存，不写盘、不上传。"
 storage = "在本机记住面板选项和最近几次还原记录，卸载即清除，不上传任何内容。"
 
 [[contributes.commands]]
 id = "restore-selection"
 title = "MyBatis Log: 还原选中的日志"
 category = "MyBatis Log"
+
+# 编辑器右键菜单里的「还原并复制」：选中日志 → 点一下，SQL 已回填参数并进剪贴板。
+[[contributes.commands]]
+id = "restore-and-copy"
+title = "MyBatis Log: 还原并复制 SQL"
+category = "MyBatis Log"
+
+[[contributes.menus]]
+menu = "editor.context"
+command = "restore-and-copy"
 
 [[contributes.commands]]
 id = "clear"

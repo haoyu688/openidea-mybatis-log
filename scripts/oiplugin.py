@@ -72,13 +72,16 @@ PUBLISHER_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
 # 能力是权限：名字写错等于没申请。
-# 按官方 docs/en/plugins/capabilities.mdx 的 Capability reference 对齐（API 1.0–1.5）：
-# 旧版白名单漏了 editor.read / editor.write / clipboard / secrets 等，会让合法清单误报。
+# 按官方 docs/en/plugins/capabilities.mdx 的 Capability reference 对齐（API 1.0–1.24）：
+# 旧版白名单漏了 editor.* / clipboard / secrets / run.output 等，会让合法清单误报。
 CAPABILITY = re.compile(
-    r"^(storage|events|events\.input|clipboard|secrets|ide\.commands|"
-    r"project\.(read|write)|editor\.(read|write)|vcs\.(read|write)|"
-    r"database\.sources|ui\.[a-z._-]+|"
-    r"(net|net\.http|net\.ask|process|fs\.read|fs\.write|ipc):[^\s]+)$"
+    r"^(storage|events|events\.input|clipboard|clipboard\.read|secrets|ide\.commands|"
+    r"java\.agent|agents|agents\.limits|code\.semantics|run\.output|"
+    r"project\.(read|write|structure)|editor\.(read|write)|vcs\.(read|write)|"
+    r"build\.(read|run)|database\.[a-z._-]+|ui\.[a-z._-]+|"
+    r"lsp:[^\s]+|"
+    r"(net|net\.http|net\.ask|net\.setting|net\.http\.setting|process|"
+    r"fs\.read|fs\.write|ipc):[^\s]+)$"
 )
 
 

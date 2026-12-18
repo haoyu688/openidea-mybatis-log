@@ -130,6 +130,11 @@ def main() -> None:
     ap.add_argument("--owner", help="你的 GitHub 登录名（默认从 origin 推）")
     ap.add_argument("--publisher", help="发布者前缀（默认取 id 的第一段）")
     ap.add_argument("--branch", help="分支名（默认 add-<id>）")
+    ap.add_argument(
+        "--doc",
+        default="PR.md",
+        help="publish/ 下取标题与正文的文件名（更新 PR 用 UPDATE-PR.md）",
+    )
     args = ap.parse_args()
 
     manifest = tomllib.loads((ROOT / "plugin.toml").read_text(encoding="utf-8"))
@@ -151,7 +156,7 @@ def main() -> None:
             die(f"缺少 {src}")
         print(f"  本地 {rel}  ({src.stat().st_size} 字节)")
 
-    pr_doc = ROOT / "publish" / "PR.md"
+    pr_doc = ROOT / "publish" / args.doc
     if pr_doc.is_file():
         doc = pr_doc.read_text(encoding="utf-8")
         title = block(doc, "## 标题") or f"Add {plugin_id}"
@@ -162,13 +167,13 @@ def main() -> None:
             if "TODO" in line
         ]
         if leftovers:
-            print("  [x] publish/PR.md 的标题或正文里还有占位：")
+            print(f"  [x] publish/{args.doc} 的标题或正文里还有占位：")
             for line in leftovers[:6]:
                 print(f"      {line}")
             die("先把这些补完（审核会看：能力为什么要、测了什么）")
         if not body:
-            die("publish/PR.md 的「## 正文」下没有 ```markdown 代码块")
-        print(f"  正文 取自 publish/PR.md（{len(body)} 字符）")
+            die(f"publish/{args.doc} 的「## 正文」下没有 ```markdown 代码块")
+        print(f"  正文 取自 publish/{args.doc}（{len(body)} 字符）")
     else:
         title = f"Add {plugin_id}"
         caps = manifest.get("capabilities", {})

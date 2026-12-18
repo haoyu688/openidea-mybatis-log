@@ -1,31 +1,21 @@
 {
   "properties": {
-    "quoteStyle": {
-      "type": "string",
-      "title": "字符串参数使用的引号",
-      "enum": ["single", "double"],
-      "default": "single"
-    },
-    "nullLiteral": {
-      "type": "string",
-      "title": "null 参数的写法",
-      "enum": ["NULL", "null"],
-      "default": "NULL"
-    },
-    "uppercaseKeywords": {
+    "consoleHighlight": {
       "type": "boolean",
-      "title": "展示时把 SQL 关键字转成大写",
-      "default": false
-    },
-    "prettyPrint": {
-      "type": "boolean",
-      "title": "展示时按子句换行美化（复制的仍是单行 SQL）",
+      "title": "在 Run / Debug 控制台里给 MyBatis 日志上色",
+      "description": "只下发正则与颜色，插件不读取控制台内容。",
       "default": true
     },
-    "semicolon": {
+    "consoleLinks": {
       "type": "boolean",
-      "title": "在还原结果末尾补分号",
-      "default": false
+      "title": "控制台里的 Preparing / Parameters 行可点击还原",
+      "description": "点击后自动合并同组的 Preparing 与 Parameters，还原成可执行 SQL 并打开面板。",
+      "default": true
+    },
+    "showStatusBar": {
+      "type": "boolean",
+      "title": "在状态栏显示最近一次还原的 SQL 条数",
+      "default": true
     },
     "maxHistory": {
       "type": "number",
@@ -33,39 +23,6 @@
       "default": 10,
       "minimum": 1,
       "maximum": 30
-    },
-  "showStatusBar": {
-   "type": "boolean",
-   "title": "在状态栏显示最近一次还原的 SQL 条数",
-   "default": true
-  },
-  "showParamTable": {
-   "type": "boolean",
-   "title": "用表格展开参数对照（关闭时显示紧凑参数标签）",
-   "default": true
-  },
-  "riskHints": {
-   "type": "boolean",
-   "title": "显示静态 SQL 风险提示（无 WHERE 的 UPDATE/DELETE 等）",
-   "default": true
-  },
-  "consoleHighlight": {
-   "type": "boolean",
-   "title": "在 Run / Debug 控制台里给 MyBatis 日志上色",
-   "description": "需要 OpenIDEA 0.1.49 及以上。只下发正则与颜色，插件不读取控制台内容。",
-   "default": true
-  },
-  "consoleLinks": {
-   "type": "boolean",
-   "title": "控制台里的 MyBatis 日志行可点击还原",
-   "description": "点击 Preparing / Parameters 行就直接还原并打开面板，省掉手动选中再粘贴。需要 OpenIDEA 0.1.58 及以上；同样只有你点的那一行才会传给插件。",
-   "default": true
-  },
-  "notifyAfterRestore": {
-   "type": "boolean",
-   "title": "还原后弹一条通知，带「复制」与「打开面板」按钮",
-   "description": "默认关闭：还原时面板已经打开了，多一条通知容易变成噪音。",
-   "default": false
+    }
   }
- }
 }

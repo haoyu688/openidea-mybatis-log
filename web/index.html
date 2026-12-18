@@ -93,11 +93,6 @@
   .sql .s { color: var(--str); }
   .sql .n { color: var(--num); }
   .sql .c { color: var(--muted); font-style: italic; }
-  .params { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 12px;
-    border-top: 1px solid var(--line); }
-  .chip { font: 11px/1.4 ui-monospace, Consolas, monospace; padding: 2px 6px;
-    background: var(--soft); border: 1px solid var(--line); border-radius: 4px; }
-  .chip i { color: var(--muted); font-style: normal; }
   .ptable { width: 100%; border-collapse: collapse; border-top: 1px solid var(--line);
     font: 11px/1.5 ui-monospace, Consolas, monospace; table-layout: fixed; }
   .ptable th { text-align: left; font-weight: 500; color: var(--muted);
@@ -158,9 +153,6 @@
     </select>
     <input id="filterText" type="text" placeholder="SQL / logger 关键字" spellcheck="false">
     <label class="chk"><input type="checkbox" id="onlyRisk">只看风险</label>
-    <span class="grow"></span>
-    <label class="chk"><input type="checkbox" id="showParamTable" checked>参数表</label>
-    <label class="chk"><input type="checkbox" id="riskHints" checked>风险提示</label>
   </div>
 </div>
 
@@ -178,7 +170,7 @@
   <button class="mini" id="delHistory">删除</button>
 </div>
 
-<footer>纯本机文本处理 · 只读当前编辑器文本 · 不联网、不改文件、不读写系统剪贴板</footer>
+<footer>纯本机文本处理 · 只读编辑器文本与（授权后）最近的控制台输出 · 不联网、不改项目文件</footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -259,7 +251,7 @@
 
   function render(s) {
     last = s;
-    var o = s.options || {}, d = s.display || {};
+    var o = s.options || {};
     // 重绘不能打断用户正在输入的内容。
     if (document.activeElement !== inputEl) inputEl.value = s.input || '';
     $('prettyOn').className = 'seg' + (o.pretty ? ' on' : '');
@@ -268,8 +260,6 @@
     $('nullLit').value = o.nullLiteral === 'null' ? 'null' : 'NULL';
     $('upper').checked = !!o.uppercaseKeywords;
     $('semi').checked = !!o.semicolon;
-    $('showParamTable').checked = d.showParamTable !== false;
-    $('riskHints').checked = d.riskHints !== false;
 
     var rs = s.results || [], shown = [];
     rs.forEach(function (r, i) { if (matches(r)) shown.push({ r: r, i: i }); });
@@ -310,8 +300,7 @@
         + '<span class="grow"></span><button class="mini" data-copy="' + i + '">复制</button></div>'
         + '<pre class="sql">' + highlight(text || '') + '</pre>';
 
-      var showTable = $('showParamTable').checked;
-      if (r.paramRows && r.paramRows.length && showTable) {
+      if (r.paramRows && r.paramRows.length) {
         html += '<table class="ptable"><thead><tr><th>#</th><th>原始值</th>'
           + '<th>Java 类型</th><th>回填结果</th></tr></thead><tbody>';
         r.paramRows.forEach(function (p) {
@@ -319,18 +308,11 @@
             + esc(p.javaType || '—') + '</td><td>' + esc(p.rendered) + '</td></tr>';
         });
         html += '</tbody></table>';
-      } else if (r.params && r.params.length) {
-        html += '<div class="params">';
-        r.params.forEach(function (p, j) {
-          var ty = (r.types && r.types[j]) ? ' <i>' + esc(r.types[j]) + '</i>' : '';
-          html += '<span class="chip">?' + (j + 1) + ' → ' + esc(p) + ty + '</span>';
-        });
-        html += '</div>';
       }
       (r.warnings || []).forEach(function (w) {
         html += '<div class="warn">注意：' + esc(w) + '</div>';
       });
-      if ($('riskHints').checked) (r.risks || []).forEach(function (w) {
+      (r.risks || []).forEach(function (w) {
         html += '<div class="warn risk">提示：' + esc(w) + '</div>';
       });
       html += '</div>';
@@ -405,12 +387,6 @@
   $('nullLit').addEventListener('change', function () { send({ type: 'setOption', key: 'nullLiteral', value: $('nullLit').value }); });
   $('upper').addEventListener('change', function () { send({ type: 'setOption', key: 'uppercaseKeywords', value: $('upper').checked }); });
   $('semi').addEventListener('change', function () { send({ type: 'setOption', key: 'semicolon', value: $('semi').checked }); });
-  $('showParamTable').addEventListener('change', function () {
-    send({ type: 'setOption', key: 'showParamTable', value: $('showParamTable').checked });
-  });
-  $('riskHints').addEventListener('change', function () {
-    send({ type: 'setOption', key: 'riskHints', value: $('riskHints').checked });
-  });
   filterKind.addEventListener('change', function () { if (last) render(last); });
   filterText.addEventListener('input', function () { if (last) render(last); });
   onlyRisk.addEventListener('change', function () { if (last) render(last); });
@@ -427,7 +403,7 @@
     + "==> Parameters: 1001(Long), ACTIVE(String)\n<==      Total: 1\nTime: 12 ms";
   function localHandle(obj) {
     if (obj.type === 'clear') {
-      render({ type: 'snapshot', input: '', options: {}, results: [], notes: [], history: [], source: '', display: {} });
+      render({ type: 'snapshot', input: '', options: {}, results: [], notes: [], history: [], source: '' });
       return;
     }
     if (obj.type !== 'init' && obj.type !== 'restore') return;
@@ -447,8 +423,7 @@
         risks: [], dialect: 'mybatis'
       }],
       notes: [], history: [{ label: '本地预览示例', text: DEMO }],
-      source: '本地预览', maxHistory: 10,
-      display: { showParamTable: true, riskHints: true }
+      source: '本地预览', maxHistory: 10
     });
   }
 

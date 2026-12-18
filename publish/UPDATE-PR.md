@@ -1,30 +1,34 @@
-# 更新 PR：jiusi.mybatis-log → 0.2.1
+# 更新 PR：jiusi.mybatis-log → 0.4.1
 
 > 提给 [l0ng-ai/openidea-plugins](https://github.com/l0ng-ai/openidea-plugins) 的更新 PR 正文。
 
 ## 标题
 
 ```
-Update jiusi.mybatis-log to 0.2.1
+Update jiusi.mybatis-log to 0.4.1
 ```
 
 ## 正文
 
 ```markdown
-### jiusi.mybatis-log → 0.2.1
+### jiusi.mybatis-log → 0.4.1
 
-Adds `0.2.1` to the version list; the earlier `[[versions]]` tables stay published for anyone on an older `engines.openidea`. Release:
-https://github.com/haoyu688/openidea-mybatis-log/releases/tag/v0.2.1
+Adds `0.4.1` to the version list; earlier versions stay published for older `engines.openidea`. Release:
+https://github.com/haoyu688/openidea-mybatis-log/releases/tag/v0.4.1
 
 #### What changed
 
-- 0.2.1: pasting now saves a history entry after a short pause, consecutive edits merge into one entry, labels show `SQL type / count / SQL prefix`, and legacy stored history still loads.
-- 0.2.0: SQL type badges, logger grouping, elapsed time and Total/Updates rows, a parameter comparison table, filtering by type/keyword, static risk hints, comment highlighting, plus Hibernate / P6Spy / log4j2 JSON log dialects.
-- Capabilities are unchanged: only `editor.read` + `storage` (both Low).
+- **Console click restores and copies**: clicking a `Preparing:` or `Parameters:` line in the Run/Debug console now pairs the statement with its parameters from recent console output, fills them in, copies the runnable SQL to the clipboard and opens the panel.
+- **Editor context menu**: "MyBatis Log: 还原并复制 SQL" restores the selected log and puts the runnable SQL (one statement per line, semicolon-terminated) on the clipboard.
+- **More log formats**: MyBatis / MyBatis-Plus variants (ANSI, log4j2 JSON, batched parameter sets), Hibernate 5/6/7 bindings and multi-line `format_sql`, ShardingSphere, p6spy, log4jdbc, jOOQ, EclipseLink, Spring JdbcTemplate.
+- **Fixes**: console link rules no longer use unsupported inline regex flags, rules are registered at activation, the clicked whole line is read from the host JSON argument, and line-level highlighting matches timestamped logback/p6spy lines.
+- **Simplification**: removed the optional post-restore notification; parameter table and risk hints are always shown; restore display options live in the panel toolbar; fewer/cleaner console colour rules.
 
-The entry also declares `suggest` (project-relative paths, no globs). This is listing metadata only, not a new capability.
+#### Capability change
+
+Adds `run.output` (Medium, trusted projects only) so a click can pair the adjacent `Preparing` / `Parameters` lines. The plugin keeps recent console output in memory only (3000 lines / 1 MiB ring buffer), never writes it to disk, uploads it or inspects it for anything else; the highlight and link matching itself is still done by the host. When the grant is absent the click still restores the clicked line and warns that placeholders remain.
 
 #### Package
 
-`jiusi.mybatis-log-0.2.1.oiplugin`, built from the source in this repository for plugin API `^1.4`, signed by publisher `jiusi`. Capabilities are unchanged. No new `net:`, `process:` or other high-risk capability is requested.
+`jiusi.mybatis-log-0.4.1.oiplugin`, built from source for plugin API `^1.21`, signed by publisher `jiusi`. SHA-256 is in the version entry. No `project.read`, `editor.write`, `net:*` or `process:*` capability is requested.
 ```
